@@ -1,0 +1,6 @@
+{
+  "name": "Multilingual Love",
+  "description": "Transform any photograph into an interactive text portrait written with 'I Love You' in over 100 languages from around the world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

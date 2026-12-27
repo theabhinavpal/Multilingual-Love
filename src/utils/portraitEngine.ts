@@ -7,6 +7,7 @@ export type BackgroundMode = 'black' | 'white' | 'transparent';
 export type ArrangementMode = 'horizontal' | 'mosaic' | 'mixed';
 export type FrameStyle = 'none' | 'hairline' | 'mat' | 'polaroid';
 export type FrameColor = 'obsidian' | 'ivory' | 'charcoal';
+export type CustomPhraseMode = 'blend' | 'featured' | 'only';
 
 export interface PortraitSettings {
   density: DensityLevel;
@@ -23,6 +24,7 @@ export interface PortraitSettings {
   invertTone: boolean;
   boldness: number; // -100 to +200 font weight shift
   customPhrase: string; // Optional personal dedication woven into portrait
+  customPhraseMode: CustomPhraseMode; // How prominently to weave the personal phrase
   frameStyle: FrameStyle;
   frameColor: FrameColor;
   dedicationTitle: string;
@@ -60,7 +62,7 @@ export interface PortraitModel {
 }
 
 export const DEFAULT_SETTINGS: PortraitSettings = {
-  density: 'high',
+  density: 'ultra',
   region: 'All',
   customLanguageIds: [
     'en', 'hi', 'es', 'fr', 'ja', 'ko', 'zh-cn', 'ar', 'it', 'de',
@@ -68,15 +70,16 @@ export const DEFAULT_SETTINGS: PortraitSettings = {
   ],
   colorMode: 'original',
   customColor: '#F43F5E',
-  textSize: 'medium',
+  textSize: 'small',
   background: 'black',
-  arrangement: 'horizontal',
+  arrangement: 'mixed',
   contrast: 1.25,
   brightness: 0.06,
   saturation: 1.0,
   invertTone: false,
   boldness: 0,
   customPhrase: '',
+  customPhraseMode: 'featured',
   frameStyle: 'none',
   frameColor: 'obsidian',
   dedicationTitle: '',
@@ -435,11 +438,16 @@ export async function generatePortraitModel(
         note: 'Your personal dedication woven into the portrait.',
       }
     : null;
+  const customPhraseMode: CustomPhraseMode = settings.customPhraseMode ?? 'featured';
   let poolIndex = 0;
+  let pickCounter = 0;
+  const customCadence = customPhraseMode === 'only' ? 1 : customPhraseMode === 'featured' ? 3 : 6;
 
   const pickLanguage = (maxChars?: number): LoveLanguage => {
-    if (customEntry && rand() < 0.14 && (!maxChars || customEntry.phrase.length <= maxChars + 4)) {
-      return customEntry;
+    const slot = pickCounter++;
+    if (customEntry) {
+      if (customPhraseMode === 'only') return customEntry;
+      if (slot % customCadence === 1) return customEntry;
     }
     if (maxChars && maxChars <= 10) {
       for (let tries = 0; tries < 24; tries++) {
@@ -511,7 +519,10 @@ export async function generatePortraitModel(
       const fontWeight = prominence > 0.36 ? 700 : 500;
 
       let phraseW = measurePhraseWidth(lang.phrase, fontSize, fontWeight);
-      const maxPhraseW = width * 0.14;
+      const isCustomCell = lang.id === 'custom-dedication';
+      const maxPhraseW = isCustomCell
+        ? width * (customPhraseMode === 'only' ? 0.3 : 0.24)
+        : width * 0.14;
       let finalFontSize = fontSize;
       if (phraseW > maxPhraseW) {
         finalFontSize = Math.max(5.0, fontSize * (maxPhraseW / phraseW));

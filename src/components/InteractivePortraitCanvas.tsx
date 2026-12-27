@@ -1621,15 +1621,21 @@ export function InteractivePortraitCanvas({
 
           <div className="mt-3 space-y-1.5 border-t border-[#F6F3EE]/10 pt-2.5 text-xs">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[#8E8880]">Meaning</span>
-              <span className="font-medium text-[#F6F3EE]">I Love You</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[#8E8880]">Pronunciation</span>
-              <span className="text-right font-medium text-[#E8E4DC]">
-                {tooltip.cell.language.pronunciation}
+              <span className="text-[#8E8880]">
+                {tooltip.cell.language.id === 'custom-dedication' ? 'Type' : 'Meaning'}
+              </span>
+              <span className="font-medium text-[#F6F3EE]">
+                {tooltip.cell.language.id === 'custom-dedication' ? 'Personal dedication' : 'I Love You'}
               </span>
             </div>
+            {tooltip.cell.language.id !== 'custom-dedication' && (
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[#8E8880]">Pronunciation</span>
+                <span className="text-right font-medium text-[#E8E4DC]">
+                  {tooltip.cell.language.pronunciation}
+                </span>
+              </div>
+            )}
             {tooltip.cell.language.dir === 'rtl' && (
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[#8E8880]">Direction</span>

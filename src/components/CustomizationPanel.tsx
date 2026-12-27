@@ -12,6 +12,7 @@ import {
   Bookmark,
   Trash2,
   FolderOpen,
+  X,
 } from 'lucide-react';
 import {
   LOVE_LANGUAGES,
@@ -28,6 +29,7 @@ import {
   ArrangementMode,
   FrameStyle,
   FrameColor,
+  CustomPhraseMode,
 } from '../utils/portraitEngine';
 import { STYLE_PRESETS, SavedPortraitSnapshot } from '../data/presets';
 import { speakLovePhrase, stopSpeaking, isSpeechSupported } from '../utils/speech';
@@ -553,27 +555,108 @@ export function CustomizationPanel({
         {activeTab === 'languages' && (
           <>
             {/* Personal Dedication Phrase */}
-            <div className="space-y-1.5">
-              <label htmlFor="custom-phrase-input" className="block text-xs font-semibold text-[#D6D1C8]">
-                Weave a personal phrase
-              </label>
-              <input
-                id="custom-phrase-input"
-                type="text"
-                maxLength={32}
-                value={settings.customPhrase}
-                onChange={(e) => update('customPhrase', e.target.value)}
-                placeholder="e.g. Forever Yours, Maya & Sam"
-                className="w-full rounded-md border border-[#F6F3EE]/[0.12] bg-[#070708] px-3 py-2 text-xs text-[#F6F3EE] placeholder:text-[#6E6B67] focus:border-[#E11D48] focus:outline-none"
-              />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="custom-phrase-input" className="block text-xs font-semibold text-[#D6D1C8]">
+                  Personal phrase
+                </label>
+                {portraitModel && (() => {
+                  const customCount = portraitModel.cells.reduce(
+                    (acc, c) => acc + (c.language.id === 'custom-dedication' ? 1 : 0),
+                    0
+                  );
+                  if (customCount === 0) return null;
+                  const isCustomSpot = spotlightLangId === 'custom-dedication';
+                  return onSpotlightChange ? (
+                    <button
+                      type="button"
+                      onClick={() => onSpotlightChange(isCustomSpot ? null : 'custom-dedication')}
+                      className="font-mono-tabular text-[10px] text-[#FDA4AF] hover:underline whitespace-nowrap"
+                    >
+                      {isCustomSpot ? 'Clear spotlight' : `Shown ×${customCount} · Spotlight`}
+                    </button>
+                  ) : (
+                    <span className="font-mono-tabular text-[10px] text-[#9E9890] whitespace-nowrap">
+                      Shown ×{customCount}
+                    </span>
+                  );
+                })()}
+              </div>
+
+              <div className="relative">
+                <input
+                  id="custom-phrase-input"
+                  type="text"
+                  maxLength={32}
+                  value={settings.customPhrase}
+                  onChange={(e) => update('customPhrase', e.target.value)}
+                  placeholder="e.g. Forever Yours, Maya & Sam"
+                  className="w-full rounded-md border border-[#F6F3EE]/[0.12] bg-[#070708] py-2 pl-3 pr-8 text-xs text-[#F6F3EE] placeholder:text-[#6E6B67] focus:border-[#E11D48] focus:outline-none"
+                />
+                {settings.customPhrase && (
+                  <button
+                    type="button"
+                    aria-label="Clear personal phrase"
+                    onClick={() => update('customPhrase', '')}
+                    className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#8E8880] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {settings.customPhrase.trim().length > 0 && (
+                <div className="grid grid-cols-3 gap-1 rounded-md bg-white/[0.04] p-1">
+                  {(
+                    [
+                      { id: 'blend', label: 'Mix in' },
+                      { id: 'featured', label: 'Featured' },
+                      { id: 'only', label: 'Only phrase' },
+                    ] as Array<{ id: CustomPhraseMode; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => update('customPhraseMode', opt.id)}
+                      className={`min-h-[30px] rounded px-1.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                        (settings.customPhraseMode ?? 'featured') === opt.id
+                          ? 'bg-[#F6F3EE] text-[#070708]'
+                          : 'text-[#9E9890] hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <p className="text-[11px] text-[#7E7B76]">
-                Optional — blended gently throughout the portrait.
+                {settings.customPhrase.trim().length === 0
+                  ? 'Add a name, date, or note and regenerate to weave it into the portrait.'
+                  : settings.customPhraseMode === 'only'
+                  ? 'Fills the entire portrait with your personal phrase.'
+                  : settings.customPhraseMode === 'blend'
+                  ? 'Appears subtly (~1 in 6 phrases) alongside the selected languages.'
+                  : 'Appears prominently (~1 in 3 phrases) throughout the portrait.'}
               </p>
             </div>
 
             {/* Region coverage */}
-            <fieldset className="space-y-2 border-t border-[#F6F3EE]/[0.08] pt-3.5">
-              <legend className="text-xs font-semibold text-[#D6D1C8]">Language coverage</legend>
+            <fieldset
+              className={`space-y-2 border-t border-[#F6F3EE]/[0.08] pt-3.5 ${
+                settings.customPhrase.trim().length > 0 && settings.customPhraseMode === 'only'
+                  ? 'opacity-55'
+                  : ''
+              }`}
+            >
+              <legend className="text-xs font-semibold text-[#D6D1C8]">
+                Language coverage
+                {settings.customPhrase.trim().length > 0 && settings.customPhraseMode === 'only' && (
+                  <span className="ml-2 text-[10px] font-normal text-[#8E8880]">
+                    (Paused — Only phrase)
+                  </span>
+                )}
+              </legend>
               <div className="flex flex-wrap gap-1.5">
                 {REGION_OPTIONS.map((opt) => (
                   <button
@@ -1002,7 +1085,9 @@ export function CustomizationPanel({
 
       {/* Fixed bottom Generate action */}
       <div className="shrink-0 space-y-1.5 border-t border-[#F6F3EE]/[0.08] bg-[#0C0C0E] p-3.5">
-        {settings.region === 'Custom' && settings.customLanguageIds.length === 0 ? (
+        {settings.region === 'Custom' &&
+        settings.customLanguageIds.length === 0 &&
+        !(settings.customPhrase.trim().length > 0 && settings.customPhraseMode === 'only') ? (
           <p className="text-center text-[11px] text-[#FDA4AF]">
             Select at least one language in Custom to generate
           </p>
@@ -1020,7 +1105,9 @@ export function CustomizationPanel({
           disabled={
             disabled ||
             isGenerating ||
-            (settings.region === 'Custom' && settings.customLanguageIds.length === 0)
+            (settings.region === 'Custom' &&
+              settings.customLanguageIds.length === 0 &&
+              !(settings.customPhrase.trim().length > 0 && settings.customPhraseMode === 'only'))
           }
           onClick={onGenerate}
           className="flex min-h-[46px] w-full items-center justify-center rounded-md bg-[#E11D48] px-4 py-2.5 text-xs font-semibold tracking-wider text-white transition-colors duration-150 hover:bg-[#BE123C] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDA4AF]"

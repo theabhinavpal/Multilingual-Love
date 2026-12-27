@@ -173,5 +173,6 @@ export function makeSettingsKey(s: PortraitSettings): string {
     inv: s.invertTone,
     b: s.boldness,
     cp: s.customPhrase.trim(),
+    cpm: s.customPhraseMode ?? 'featured',
   });
 }
